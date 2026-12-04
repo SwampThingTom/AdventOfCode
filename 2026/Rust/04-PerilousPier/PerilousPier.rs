@@ -13,17 +13,16 @@ fn parse_input(input_str: String) -> InputType {
     input_str.lines().map(str::to_string).collect()
 }
 
-fn matches_barcode(barcode: &str, instructions: &str) -> bool {
-    let inst_chars: Vec<char> = instructions.chars().collect();
-    if inst_chars.is_empty() {
+fn matches_barcode(barcode: &[char], instructions: &[char]) -> bool {
+    if instructions.is_empty() {
         return false;
     }
 
-    for (i, bar_char) in barcode.chars().enumerate() {
+    for (i, &bar_char) in barcode.iter().enumerate() {
         if bar_char == '?' {
             continue;
         }
-        let inst_char = inst_chars[i % inst_chars.len()];
+        let inst_char = instructions[i % instructions.len()];
         if bar_char != inst_char {
             return false;
         }
@@ -32,35 +31,46 @@ fn matches_barcode(barcode: &str, instructions: &str) -> bool {
     true
 }
 
-fn try_build_instructions(barcode: &str, prefix: &[char], index: usize, current: &mut String) -> bool {
+fn try_build_instructions(barcode: &[char], prefix: &[char], index: usize, instructions: &mut [char]) -> bool {
     if index == prefix.len() {
-        return matches_barcode(barcode, current);
+        return matches_barcode(barcode, instructions);
     }
+
+    let position_is_valid = |ch: char| {
+        barcode
+            .iter()
+            .skip(index)
+            .step_by(prefix.len())
+            .all(|&bar_char| bar_char == '?' || bar_char == ch)
+    };
 
     let ch = prefix[index];
     if ch == '?' {
         for &color in &COLORS {
-            current.push(color);
-            if try_build_instructions(barcode, prefix, index + 1, current) {
-                return true;
+            if position_is_valid(color) {
+                instructions[index] = color;
+                if try_build_instructions(barcode, prefix, index + 1, instructions) {
+                    return true;
+                }
             }
-            current.pop();
         }
         return false;
     }
 
-    current.push(ch);
-    let matched = try_build_instructions(barcode, prefix, index + 1, current);
-    current.pop();
-    matched
+    if !position_is_valid(ch) {
+        return false;
+    }
+
+    instructions[index] = ch;
+    try_build_instructions(barcode, prefix, index + 1, instructions)
 }
 
 fn find_shortest_instructions(line: &str) -> SolutionType {
     let chars: Vec<char> = line.chars().collect();
     for instruction_len in 1..=chars.len() {
         let prefix = &chars[..instruction_len];
-        let mut instructions = String::with_capacity(instruction_len);
-        if try_build_instructions(line, prefix, 0, &mut instructions) {
+        let mut instructions = vec!['?'; instruction_len];
+        if try_build_instructions(&chars, prefix, 0, &mut instructions) {
             return instruction_len as SolutionType;
         }
     }
@@ -72,6 +82,10 @@ fn solve_part1(input: &InputType) -> SolutionType {
     input.iter().map(|line| find_shortest_instructions(line)).sum()
 }
 
+fn solve_part2(input: &InputType) -> SolutionType {
+    find_shortest_instructions(&input.join(""))
+}
+
 fn main() {
     let parse_start = std::time::Instant::now();
     let input = parse_input(read_to_string("input.txt").unwrap());
@@ -80,6 +94,10 @@ fn main() {
     let part1_start = std::time::Instant::now();
     let part1 = solve_part1(&input);
     println!("Part 1: {} ({:?})", part1, part1_start.elapsed());
+
+    let part2_start = std::time::Instant::now();
+    let part2 = solve_part2(&input);
+    println!("Part 2: {} ({:?})", part2, part2_start.elapsed());
 }
 
 #[cfg(test)]
@@ -98,6 +116,14 @@ mod tests {
     fn test_part1() {
         let input = parse_input(SAMPLE_INPUT.to_string());
         let result = solve_part1(&input);
+        assert_eq!(result, 16)
+    }
+
+    #[test]
+    fn test_part2() {
+        let sample_input = include_str!("sample_input_2.txt");
+        let input = parse_input(sample_input.to_string());
+        let result = solve_part2(&input);
         assert_eq!(result, 16)
     }
 }
