@@ -2,12 +2,11 @@
 // https://adventofcode.com/2026/day/<day>
 
 use std::fs::read_to_string;
-use std::panic;
 
 type InputType = Vec<String>;
-type SolutionType = i32;
+type SolutionType = u64;
 
-fn parse_input(input_str: String) -> InputType {
+fn parse_input(input_str: &str) -> InputType {
     input_str.lines().map(str::to_string).collect()
 }
 
@@ -21,7 +20,8 @@ fn solve_part2(input: &InputType) -> SolutionType {
 
 fn main() {
     let parse_start = std::time::Instant::now();
-    let input = parse_input(read_to_string("input.txt").unwrap());
+    let raw_input = read_to_string("input.txt").unwrap();
+    let input = parse_input(&raw_input);
     println!("Parsed input ({:?})", parse_start.elapsed());
 
     let part1_start = std::time::Instant::now();
@@ -41,14 +41,21 @@ mod tests {
 
     #[test]
     fn test_parse_input() {
-        let input = parse_input(SAMPLE_INPUT.to_string());
+        let input = parse_input(SAMPLE_INPUT);
         assert_eq!(input.len(), 3);
     }
 
     #[test]
     fn test_part1() {
-        let input = parse_input(SAMPLE_INPUT.to_string());
+        let input = parse_input(SAMPLE_INPUT);
         let result = solve_part1(&input);
         assert_eq!(result, 42)
     }
+
+    // #[test]
+    // fn test_part2() {
+    //     let input = parse_input(SAMPLE_INPUT);
+    //     let result = solve_part2(&input);
+    //     assert_eq!(result, 42)
+    // }
 }
